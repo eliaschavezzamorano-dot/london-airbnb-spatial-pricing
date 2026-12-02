@@ -1,0 +1,1223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AML Project 1 · London Airbnb Spatial Pricing</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; background-color: #f8fafc; color: #0f172a; }
+    code, pre { font-family: 'JetBrains Mono', monospace; }
+    .tab-active { background-color: #0f172a; color: #ffffff; }
+    .tab-inactive { background-color: #ffffff; color: #475569; border: 1px solid #e2e8f0; }
+    .tab-inactive:hover { background-color: #f1f5f9; color: #0f172a; }
+    .code-block-active { border-left: 4px solid #059669; background-color: #ecfdf5; }
+    .fade-in { animation: fadeIn 0.25s ease-in-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Hero Banner -->
+  <header class="bg-gradient-to-r from-emerald-800 via-emerald-700 to-teal-700 text-white shadow-md">
+    <div class="max-w-7xl mx-auto px-6 py-10">
+      <div class="flex flex-wrap items-center justify-between gap-4 mb-3">
+        <span class="text-xs font-semibold uppercase tracking-widest bg-emerald-950/50 px-3 py-1 rounded-full text-emerald-200">
+          DABN14 · Advanced Machine Learning · LUSEM
+        </span>
+        <span class="text-xs text-emerald-100 font-medium" data-en="Authors: Elías Chávez & Rafael Murhandoko · Dec 2, 2026" data-es="Autores: Elías Chávez & Rafael Murhandoko · 2 Dic 2026" data-sv="Författare: Elías Chávez & Rafael Murhandoko · 2 dec 2026">
+          Authors: Elías Chávez & Rafael Murhandoko · Dec 2, 2026
+        </span>
+      </div>
+      <h1 class="text-3xl md:text-4xl font-extrabold tracking-tight mb-2" data-en="Airbnb Prices: Dependency on Location in London" data-es="Precios de Airbnb: Dependencia de la Ubicación en Londres" data-sv="Airbnb-priser: Platsberoende i London">
+        Airbnb Prices: Dependency on Location in London
+      </h1>
+      <p class="text-emerald-100 text-lg font-medium mb-3" data-en="Non-linear spatial effects estimated via Natural Cubic Splines, Spatial-Block CV & Spatial-Block Bootstrap" data-es="Efectos espaciales no lineales estimados mediante Splines Cúbicos Naturales, CV por Bloques Espaciales y Bootstrap Espacial" data-sv="Icke-linjära spatiala effekter skattade via naturliga kubiska splines, spatial block-CV och spatial block-bootstrap">
+        Non-linear spatial effects estimated via Natural Cubic Splines, Spatial-Block CV & Spatial-Block Bootstrap
+      </p>
+      <p class="text-emerald-50/90 text-sm max-w-4xl leading-relaxed" data-en="An interactive study guide to our report on entire-home London listings: key spatial takeaways, interactive curve simulations, complete annotated Python notebook code, and an oral defense simulator." data-es="Una guía de estudio interactiva de nuestro reporte sobre alojamientos completos en Londres: hallazgos espaciales clave, simulaciones interactivas, código Python completo y anotado, y un simulador de defensa oral." data-sv="En interaktiv studieguide till vår rapport om hela bostäder på Airbnb i London: centrala spatiala insikter, interaktiva kurvsimuleringar, komplett kommenterad Python-kod och en simulator för muntligt försvar.">
+        An interactive study guide to our report on entire-home London listings: key spatial takeaways, interactive curve simulations, complete annotated Python notebook code, and an oral defense simulator.
+      </p>
+    </div>
+  </header>
+
+  <!-- Navigation Bar -->
+  <nav class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-6 py-3 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex flex-wrap gap-2" id="main-tabs">
+        <button onclick="switchTab('home')" id="btn-home" class="tab-active px-4 py-2 rounded-lg text-sm font-semibold transition" data-en="Home" data-es="Inicio" data-sv="Översikt">Home</button>
+        <button onclick="switchTab('report')" id="btn-report" class="tab-inactive px-4 py-2 rounded-lg text-sm font-semibold transition" data-en="Report Explained" data-es="Reporte Explicado" data-sv="Rapporten Förklarad">Report Explained</button>
+        <button onclick="switchTab('simulator')" id="btn-simulator" class="tab-inactive px-4 py-2 rounded-lg text-sm font-semibold transition" data-en="Interactive Curves" data-es="Curvas Interactivas" data-sv="Interaktiva Kurvor">Interactive Curves</button>
+        <button onclick="switchTab('code')" id="btn-code" class="tab-inactive px-4 py-2 rounded-lg text-sm font-semibold transition" data-en="Python Code" data-es="Código Python" data-sv="Python-kod">Python Code</button>
+        <button onclick="switchTab('questions')" id="btn-questions" class="tab-inactive px-4 py-2 rounded-lg text-sm font-semibold transition" data-en="Examiner Q&A" data-es="Preguntas Defensa" data-sv="Examinatorns Frågor">Examiner Q&A</button>
+      </div>
+      <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-lg border border-slate-200">
+        <button onclick="setLang('en')" id="lang-en" class="px-2.5 py-1 text-xs font-bold rounded bg-emerald-600 text-white">EN</button>
+        <button onclick="setLang('sv')" id="lang-sv" class="px-2.5 py-1 text-xs font-bold rounded text-slate-600 hover:text-slate-900">SV</button>
+        <button onclick="setLang('es')" id="lang-es" class="px-2.5 py-1 text-xs font-bold rounded text-slate-600 hover:text-slate-900">ES</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Main Content Container -->
+  <main class="max-w-7xl mx-auto px-6 py-8 flex-grow w-full">
+
+    <!-- ==================== TAB 1: HOME ==================== -->
+    <section id="tab-home" class="fade-in space-y-8">
+      <!-- Core Thesis -->
+      <div class="bg-white p-6 md:p-8 rounded-2xl border border-slate-200 shadow-sm">
+        <h2 class="text-2xl font-bold text-slate-900 mb-3"
+            data-en="Location penalties drop steeply near central London and flatten beyond 8 km"
+            data-es="La penalización por distancia cae bruscamente en el centro de Londres y se aplana después de los 8 km"
+            data-sv="Platsavdraget faller brant nära centrala London och planar ut bortom 8 km">
+          Location penalties drop steeply near central London and flatten beyond 8 km
+        </h2>
+        <p class="text-slate-600 leading-relaxed text-base"
+           data-en="We modeled log(realSum) across 1,996 weekday entire-home listings in London using natural cubic splines and a 1.5 × 1.5 km spatial-block validation framework (135 blocks). Standard linear specifications force a constant drop per km everywhere, severely understating central premiums (-11.90%/km at 1 km) and overstating suburban decay (-2.21%/km at 8 km). Meanwhile, distance to the nearest metro station remains strictly linear (df = 1)."
+           data-es="Modelamos log(realSum) en 1,996 alojamientos completos entre semana en Londres usando splines cúbicos naturales y validación cruzada por bloques espaciales de 1.5 × 1.5 km (135 bloques). Los modelos lineales fuerzan una caída constante por kilómetro en toda la ciudad, subestimando el sobreprecio céntrico (-11.90%/km en el km 1) y sobreestimando la caída en suburbios (-2.21%/km en el km 8). En cambio, la distancia al metro es estrictamente lineal (df = 1)."
+           data-sv="Vi modellerade log(realSum) för 1 996 hela bostäder på vardagar i London med naturliga kubiska splines och ett spatialt blockvalideringsramverk på 1,5 × 1,5 km (135 block). Linjära specifikationer tvingar fram en konstant procentuell nedgång per km överallt, vilket kraftigt underskattar centrumpremien (-11,90 %/km vid 1 km) och överskattar avmattningen i förorterna (-2,21 %/km vid 8 km). Samtidigt förblir avståndet till närmaste tunnelbanestation strikt linjärt (df = 1).">
+          We modeled <code>log(realSum)</code> across 1,996 weekday entire-home listings in London using natural cubic splines and a 1.5 × 1.5 km spatial-block validation framework (135 blocks). Standard linear specifications force a constant drop per km everywhere, severely understating central premiums (-11.90%/km at 1 km) and overstating suburban decay (-2.21%/km at 8 km). Meanwhile, distance to the nearest metro station remains strictly linear (df = 1).
+        </p>
+
+        <!-- Key Metrics Strip -->
+        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mt-8 pt-6 border-t border-slate-100">
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+            <div class="text-2xl font-extrabold text-emerald-700">1,996</div>
+            <div class="text-xs text-slate-500 mt-1 font-medium" data-en="Weekday entire-home listings" data-es="Alojamientos completos (entre semana)" data-sv="Hela bostäder (vardagar)">Weekday entire-home listings</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+            <div class="text-2xl font-extrabold text-emerald-700">135</div>
+            <div class="text-xs text-slate-500 mt-1 font-medium" data-en="Spatial blocks (1.5 × 1.5 km)" data-es="Bloques espaciales (1.5 × 1.5 km)" data-sv="Spatiala block (1,5 × 1,5 km)">Spatial blocks (1.5 × 1.5 km)</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+            <div class="text-2xl font-extrabold text-emerald-700">0.3474</div>
+            <div class="text-xs text-slate-500 mt-1 font-medium" data-en="Spatial CV RMSE (Spline df=2)" data-es="RMSE CV Espacial (Spline df=2)" data-sv="Spatial CV RMSE (Spline df=2)">Spatial CV RMSE (Spline df=2)</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+            <div class="text-2xl font-extrabold text-emerald-700">0.3324</div>
+            <div class="text-xs text-slate-500 mt-1 font-medium" data-en="Outer tail RMSE (> 7.72 km)" data-es="RMSE cola exterior (> 7.72 km)" data-sv="Yttre svans RMSE (> 7,72 km)">Outer tail RMSE (&gt; 7.72 km)</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+            <div class="text-2xl font-extrabold text-emerald-700">1.47×</div>
+            <div class="text-xs text-slate-500 mt-1 font-medium" data-en="Wider bootstrap CI vs OLS" data-es="IC bootstrap más ancho vs MCO" data-sv="Bredare bootstrap-KI vs OLS">Wider bootstrap CI vs OLS</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+            <div class="text-2xl font-extrabold text-emerald-700">-5.9%</div>
+            <div class="text-xs text-slate-500 mt-1 font-medium" data-en="Weekend vs weekday level" data-es="Nivel fin de semana vs entre semana" data-sv="Helg- vs vardagsnivå">Weekend vs weekday level</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pipeline Stepper -->
+      <div class="bg-white p-6 md:p-8 rounded-2xl border border-slate-200 shadow-sm">
+        <h3 class="text-xl font-bold text-slate-900 mb-1" data-en="From raw London listings to spatial inference" data-es="De los datos crudos de Londres a la inferencia espacial" data-sv="Från rådata i London till spatial inferens">From raw London listings to spatial inference</h3>
+        <p class="text-sm text-slate-500 mb-6" data-en="Click any stage to inspect its methodology or jump directly to the corresponding Python notebook section." data-es="Haz clic en cualquier etapa para inspeccionar su metodología o ir directo a la sección correspondiente del código Python." data-sv="Klicka på valfritt steg för att se metodiken eller hoppa direkt till motsvarande avsnitt i Python-koden.">Click any stage to inspect its methodology or jump directly to the corresponding Python notebook section.</p>
+
+        <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
+          <div onclick="jumpToCode(0)" class="cursor-pointer group p-4 rounded-xl border-2 border-slate-200 hover:border-emerald-600 transition bg-slate-50/50">
+            <div class="flex items-center justify-between mb-2">
+              <span class="w-7 h-7 rounded-full bg-emerald-700 text-white text-xs font-bold flex items-center justify-center">1</span>
+              <span class="text-xs font-mono text-emerald-700 group-hover:underline" data-en="Part A →" data-es="Parte A →" data-sv="Del A →">Part A →</span>
+            </div>
+            <h4 class="font-bold text-sm text-slate-900" data-en="Spatial Blocking" data-es="Bloques Espaciales" data-sv="Spatial Blockindelning">Spatial Blocking</h4>
+            <p class="text-xs text-slate-600 mt-1" data-en="Filter entire homes (n=1,996), log-transform realSum, and grid London into 135 1.5×1.5 km spatial blocks." data-es="Filtrar casas completas (n=1,996), aplicar log(realSum) y dividir Londres en 135 bloques de 1.5×1.5 km." data-sv="Filtrera hela bostäder (n=1 996), log-transformera realSum och dela in London i 135 block på 1,5×1,5 km.">Filter entire homes (n=1,996), log-transform <code>realSum</code>, and grid London into 135 1.5×1.5 km spatial blocks.</p>
+          </div>
+
+          <div onclick="jumpToCode(1)" class="cursor-pointer group p-4 rounded-xl border-2 border-slate-200 hover:border-emerald-600 transition bg-slate-50/50">
+            <div class="flex items-center justify-between mb-2">
+              <span class="w-7 h-7 rounded-full bg-emerald-700 text-white text-xs font-bold flex items-center justify-center">2</span>
+              <span class="text-xs font-mono text-emerald-700 group-hover:underline" data-en="Part B →" data-es="Parte B →" data-sv="Del B →">Part B →</span>
+            </div>
+            <h4 class="font-bold text-sm text-slate-900" data-en="Basis & Legendre Scaling" data-es="Bases y Escala Legendre" data-sv="Basfunktioner & Legendre">Basis & Legendre Scaling</h4>
+            <p class="text-xs text-slate-600 mt-1" data-en="Rescale polynomials strictly to [-1, 1] inside each fold to avoid multicollinearity; build natural cubic spline bases." data-es="Reescalar polinomios a [-1, 1] dentro de cada fold para evitar colinealidad; construir splines cúbicos naturales." data-sv="Skala om polynom strikt till [-1, 1] inom varje fold för att undvika multikollinearitet; bygg naturliga kubiska splines.">Rescale polynomials strictly to [-1, 1] inside each fold to avoid multicollinearity; build natural cubic spline bases.</p>
+          </div>
+
+          <div onclick="jumpToCode(2)" class="cursor-pointer group p-4 rounded-xl border-2 border-slate-200 hover:border-emerald-600 transition bg-slate-50/50">
+            <div class="flex items-center justify-between mb-2">
+              <span class="w-7 h-7 rounded-full bg-emerald-700 text-white text-xs font-bold flex items-center justify-center">3</span>
+              <span class="text-xs font-mono text-emerald-700 group-hover:underline" data-en="Part C–E →" data-es="Parte C–E →" data-sv="Del C–E →">Part C–E →</span>
+            </div>
+            <h4 class="font-bold text-sm text-slate-900" data-en="Paired 1-SE Selection" data-es="Regla 1-SE Pareada" data-sv="Parad 1-SE-regel">Paired 1-SE Selection</h4>
+            <p class="text-xs text-slate-600 mt-1" data-en="10-fold spatial CV across k=1..10. Paired 1-SE rule & BIC select df=2 for city distance and df=1 for metro distance." data-es="CV espacial de 10 folds para k=1..10. Regla 1-SE pareada y BIC eligen df=2 para centro y df=1 para metro." data-sv="10-faldig spatial CV för k=1..10. Parad 1-SE-regel och BIC väljer df=2 för centrumavstånd och df=1 för tunnelbana.">10-fold spatial CV across k=1..10. Paired 1-SE rule & BIC select df=2 for city distance and df=1 for metro distance.</p>
+          </div>
+
+          <div onclick="jumpToCode(3)" class="cursor-pointer group p-4 rounded-xl border-2 border-slate-200 hover:border-emerald-600 transition bg-slate-50/50">
+            <div class="flex items-center justify-between mb-2">
+              <span class="w-7 h-7 rounded-full bg-emerald-700 text-white text-xs font-bold flex items-center justify-center">4</span>
+              <span class="text-xs font-mono text-emerald-700 group-hover:underline" data-en="Part F →" data-es="Parte F →" data-sv="Del F →">Part F →</span>
+            </div>
+            <h4 class="font-bold text-sm text-slate-900" data-en="Tail Stability Check" data-es="Estabilidad en la Cola" data-sv="Svansstabilitetskontroll">Tail Stability Check</h4>
+            <p class="text-xs text-slate-600 mt-1" data-en="Evaluate outer 10% listings (>7.72 km). Degree-10 polynomial explodes (RMSE 0.8827) while Spline stays stable (0.3324)." data-es="Evaluar 10% exterior (>7.72 km). Polinomio grado 10 explota (RMSE 0.8827) mientras Spline es estable (0.3324)." data-sv="Utvärdera yttre 10 % (>7,72 km). Polynom av grad 10 exploderar (RMSE 0,8827) medan spline förblir stabil (0,3324).">Evaluate outer 10% listings (&gt;7.72 km). Degree-10 polynomial explodes (RMSE 0.8827) while Spline stays stable (0.3324).</p>
+          </div>
+
+          <div onclick="jumpToCode(4)" class="cursor-pointer group p-4 rounded-xl border-2 border-slate-200 hover:border-emerald-600 transition bg-slate-50/50">
+            <div class="flex items-center justify-between mb-2">
+              <span class="w-7 h-7 rounded-full bg-emerald-700 text-white text-xs font-bold flex items-center justify-center">5</span>
+              <span class="text-xs font-mono text-emerald-700 group-hover:underline" data-en="Part G–I →" data-es="Parte G–I →" data-sv="Del G–I →">Part G–I →</span>
+            </div>
+            <h4 class="font-bold text-sm text-slate-900" data-en="Spatial Block Bootstrap" data-es="Bootstrap por Bloques" data-sv="Spatial Block-bootstrap">Spatial Block Bootstrap</h4>
+            <p class="text-xs text-slate-600 mt-1" data-en="Resample whole 1.5 km blocks with replacement to compute realistic 95% CI bands and partial marginal effects." data-es="Remuestrear bloques completos de 1.5 km con reemplazo para calcular bandas de confianza al 95% y efectos marginales." data-sv="Återdra hela 1,5 km-block med återläggning för att beräkna realistiska 95 % konfidensband och marginaleffekter.">Resample whole 1.5 km blocks with replacement to compute realistic 95% CI bands and partial marginal effects.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Master Comparison Table -->
+      <div class="bg-white p-6 md:p-8 rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h3 class="text-xl font-bold text-slate-900" data-en="Table 2: Final Model Comparison (London Entire Homes, Weekdays)" data-es="Tabla 2: Comparación Final de Modelos (Casas Completas Londres, Entre Semana)" data-sv="Tabell 2: Slutlig modelljämförelse (Hela bostäder i London, vardagar)">Table 2: Final Model Comparison (London Entire Homes, Weekdays)</h3>
+            <p class="text-xs text-slate-500" data-en="All models include fixed controls (capacity, bedrooms, cleanliness, satisfaction, superhost, multi, biz) + linear metro_dist." data-es="Todos los modelos incluyen controles fijos (capacidad, habitaciones, limpieza, satisfacción, superhost, multi, biz) + metro_dist lineal." data-sv="Alla modeller inkluderar fasta kontrollvariabler (kapacitet, sovrum, städning, nöjdhet, superhost, multi, biz) + linjär metro_dist.">All models include fixed controls (capacity, bedrooms, cleanliness, satisfaction, superhost, multi, biz) + linear metro_dist.</p>
+          </div>
+          <span class="text-xs font-semibold bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full" data-en="R² = 0.50 · Wins 8/10 folds vs Linear" data-es="R² = 0.50 · Gana 8/10 folds vs Lineal" data-sv="R² = 0,50 · Vinner 8/10 folds mot linjär">R² = 0.50 · Wins 8/10 folds vs Linear</span>
+        </div>
+
+        <table class="w-full text-left border-collapse text-sm">
+          <thead>
+            <tr class="border-b-2 border-slate-200 text-slate-600 bg-slate-50">
+              <th class="py-3 px-4 font-semibold" data-en="Model Specification" data-es="Especificación del Modelo" data-sv="Modellspecifikation">Model Specification</th>
+              <th class="py-3 px-4 font-semibold" data-en="Params" data-es="Paráms" data-sv="Parametrar">Params</th>
+              <th class="py-3 px-4 font-semibold">AIC</th>
+              <th class="py-3 px-4 font-semibold">BIC</th>
+              <th class="py-3 px-4 font-semibold">Random CV RMSE</th>
+              <th class="py-3 px-4 font-semibold">Spatial CV RMSE</th>
+              <th class="py-3 px-4 font-semibold" data-en="Outer Tail (>7.72 km)" data-es="Cola Exterior (>7.72 km)" data-sv="Yttre svans (>7,72 km)">Outer Tail (&gt;7.72 km)</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            <tr>
+              <td class="py-3 px-4 font-medium">Linear (Gyódi & Nawaro baseline)</td>
+              <td class="py-3 px-4">10</td>
+              <td class="py-3 px-4">1515.7</td>
+              <td class="py-3 px-4">1571.5</td>
+              <td class="py-3 px-4">0.3541</td>
+              <td class="py-3 px-4">0.3559</td>
+              <td class="py-3 px-4">0.3591</td>
+            </tr>
+            <tr>
+              <td class="py-3 px-4 font-medium">Cubic Polynomial (k = 3)</td>
+              <td class="py-3 px-4">12</td>
+              <td class="py-3 px-4 text-emerald-700 font-semibold">1423.7</td>
+              <td class="py-3 px-4">1490.7</td>
+              <td class="py-3 px-4">0.3458</td>
+              <td class="py-3 px-4 text-emerald-700 font-semibold">0.3470</td>
+              <td class="py-3 px-4 text-emerald-700 font-semibold">0.3303</td>
+            </tr>
+            <tr>
+              <td class="py-3 px-4 font-medium">Polynomial, degree 2 (Paired 1-SE)</td>
+              <td class="py-3 px-4">11</td>
+              <td class="py-3 px-4">1431.3</td>
+              <td class="py-3 px-4">1492.7</td>
+              <td class="py-3 px-4">0.3357</td>
+              <td class="py-3 px-4">0.3475</td>
+              <td class="py-3 px-4">0.3465</td>
+            </tr>
+            <tr class="bg-red-50/50">
+              <td class="py-3 px-4 font-medium text-red-900">Polynomial, degree 10 (Overfit)</td>
+              <td class="py-3 px-4">19</td>
+              <td class="py-3 px-4">1427.9</td>
+              <td class="py-3 px-4">1534.0</td>
+              <td class="py-3 px-4">0.3999</td>
+              <td class="py-3 px-4 text-red-700 font-bold">0.4070</td>
+              <td class="py-3 px-4 text-red-700 font-bold">0.8827</td>
+            </tr>
+            <tr class="bg-emerald-50/80 font-semibold text-emerald-950">
+              <td class="py-3 px-4">★ Natural Cubic Spline (df = 2) [Selected]</td>
+              <td class="py-3 px-4">11</td>
+              <td class="py-3 px-4">1428.4</td>
+              <td class="py-3 px-4 text-emerald-700 font-bold">1489.8</td>
+              <td class="py-3 px-4">0.3463</td>
+              <td class="py-3 px-4">0.3474</td>
+              <td class="py-3 px-4">0.3324</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: REPORT EXPLAINED ==================== -->
+    <section id="tab-report" class="hidden fade-in space-y-6">
+      <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+        <h2 class="text-2xl font-bold text-slate-900" data-en="Report Annotated: Section-by-Section Breakdown" data-es="Reporte Anotado: Desglose Sección por Sección" data-sv="Kommenterad rapport: Genomgång avsnitt för avsnitt">Report Annotated: Section-by-Section Breakdown</h2>
+        <p class="text-sm text-slate-500 mt-1" data-en="Left column summarizes the submitted Overleaf manuscript; right column highlights the statistical reasoning and defense talking points." data-es="La columna izquierda resume el manuscrito de Overleaf; la derecha destaca el razonamiento estadístico y puntos clave para la defensa." data-sv="Vänster kolumn sammanfattar Overleaf-manuskriptet; höger kolumn belyser det statistiska resonemanget och argument för försvaret.">Left column summarizes the submitted Overleaf manuscript; right column highlights the statistical reasoning and defense talking points.</p>
+      </div>
+
+      <div class="space-y-4">
+        <!-- Section 1 & 2 -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="lg:col-span-2 space-y-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-700" data-en="Sections 1 & 2 · Motivation & Data" data-es="Secciones 1 y 2 · Motivación y Datos" data-sv="Avsnitt 1 & 2 · Bakgrund & Data">Sections 1 & 2 · Motivation & Data</span>
+            <h3 class="text-lg font-bold text-slate-900" data-en="Functional Form Misspecification in Hedonic Pricing" data-es="Mala Especificación Funcional en Precios Hedónicos" data-sv="Felspecificerad funktionsform i hedonisk prissättning">Functional Form Misspecification in Hedonic Pricing</h3>
+            <p class="text-sm text-slate-600 leading-relaxed"
+               data-en="Gyódi & Nawaro (2021) model log(realSum) with linear distance to the city centre. In sprawling cities like London (n = 1,996 weekday entire homes; 272 metro stations), assuming a constant percentage drop per km averages a steep central tourist gradient with flat residential suburbs. We log-transform the 2-night price (realSum) to stabilize variance and interpret derivatives directly as percentage changes."
+               data-es="Gyódi & Nawaro (2021) modelan log(realSum) con distancia lineal al centro. En ciudades extensas como Londres (n = 1,996 casas completas entre semana; 272 estaciones de metro), asumir una caída porcentual constante por km promedia un gradiente turístico céntrico muy empinado con suburbios planos. Transformamos con logaritmo el precio de 2 noches (realSum) para estabilizar la varianza e interpretar derivadas como cambios porcentuales."
+               data-sv="Gyódi & Nawaro (2021) modellerar log(realSum) med ett linjärt avstånd till stadskärnan. I vidsträckta städer som London (n = 1 996 hela bostäder på vardagar; 272 tunnelbanestationer) innebär antagandet om ett konstant procentuellt fall per km att en brant turistgradient i centrum blandas med plana bostadsförorter. Vi log-transformerar två-nätterspriset (realSum) för att stabilisera variansen och tolka derivator direkt som procentuella förändringar.">
+              Gyódi & Nawaro (2021) model <code>log(realSum)</code> with linear distance to the city centre. In sprawling cities like London (n = 1,996 weekday entire homes; 272 metro stations), assuming a constant percentage drop per km averages a steep central tourist gradient with flat residential suburbs. We log-transform the 2-night price (<code>realSum</code>) to stabilize variance and interpret derivatives directly as percentage changes.
+            </p>
+          </div>
+          <div class="bg-amber-50/70 border border-amber-200 p-4 rounded-xl space-y-2">
+            <div class="text-xs font-bold text-amber-900 uppercase" data-en="Examiner Note · Why Entire Homes Only?" data-es="Nota Defensa · ¿Por qué solo casas completas?" data-sv="Examinatorsnotering · Varför endast hela bostäder?">Examiner Note · Why Entire Homes Only?</div>
+            <p class="text-xs text-amber-950 leading-relaxed"
+               data-en="Mixing shared rooms, private rooms, and entire apartments introduces structural heterogeneity across neighborhoods. Restricting to entire homes isolates pure spatial pricing dynamics without conflating property-type composition shifts."
+               data-es="Mezclar habitaciones compartidas, privadas y departamentos completos introduce heterogeneidad estructural entre barrios. Restringir a casas completas aísla la dinámica espacial pura sin confundir cambios en el tipo de propiedad."
+               data-sv="Att blanda delade rum, privata rum och hela lägenheter introducerar strukturell heterogenitet mellan stadsdelar. Genom att begränsa urvalet till hela bostäder isoleras den rena spatiala prisdynamiken utan att blanda in sammansättningseffekter av bostadstyp.">
+              Mixing shared rooms, private rooms, and entire apartments introduces structural heterogeneity across neighborhoods. Restricting to entire homes isolates pure spatial pricing dynamics without conflating property-type composition shifts.
+            </p>
+          </div>
+        </div>
+
+        <!-- Section 3 -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="lg:col-span-2 space-y-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-700" data-en="Section 3 · Theoretical Framework" data-es="Sección 3 · Marco Teórico" data-sv="Avsnitt 3 · Teoretiskt ramverk">Section 3 · Theoretical Framework</span>
+            <h3 class="text-lg font-bold text-slate-900" data-en="Natural Cubic Splines within a Generalized Additive Model (GAM)" data-es="Splines Cúbicos Naturales en un Modelo Aditivo Generalizado (GAM)" data-sv="Naturliga kubiska splines inom en generaliserad additiv modell (GAM)">Natural Cubic Splines within a Generalized Additive Model (GAM)</h3>
+            <p class="text-sm text-slate-600 leading-relaxed"
+               data-en="A standard cubic spline with K internal knots has K+4 degrees of freedom. Natural cubic splines enforce linear boundary constraints beyond the extreme knots (X ≤ ξ₁ and X ≥ ξ_K), freeing 4 degrees of freedom (leaving K df) and eliminating erratic tail oscillations. Embedded in an additive model:"
+               data-es="Un spline cúbico estándar con K nodos internos tiene K+4 grados de libertad. Los splines cúbicos naturales imponen restricciones lineales en los bordes más allá de los nodos extremos (X ≤ ξ₁ y X ≥ ξ_K), liberando 4 grados de libertad (dejando K gl) y eliminando oscilaciones erráticas en las colas:"
+               data-sv="En standardmässig kubisk spline med K inre knutpunkter har K+4 frihetsgrader. Naturliga kubiska splines inför linjära randvillkor bortom de yttersta knutpunkterna (X ≤ ξ₁ och X ≥ ξ_K), vilket frigör 4 frihetsgrader (K frihetsgrader återstår) och eliminerar vilda svansoscillationer. Inbäddad i en additiv modell:">
+              A standard cubic spline with K internal knots has K+4 degrees of freedom. Natural cubic splines enforce linear boundary constraints beyond the extreme knots (X ≤ ξ₁ and X ≥ ξ_K), freeing 4 degrees of freedom (leaving K df) and eliminating erratic tail oscillations. Embedded in an additive model:
+            </p>
+            <div class="bg-slate-900 text-emerald-300 font-mono text-xs p-3 rounded-lg">
+              ln(realSumᵢ) = β₀ + f₁(distᵢ) + f₂(metro_distᵢ) + Xᵢᵀγ + εᵢ
+            </div>
+          </div>
+          <div class="bg-emerald-50/70 border border-emerald-200 p-4 rounded-xl space-y-2">
+            <div class="text-xs font-bold text-emerald-900 uppercase" data-en="Key Advantage over Polynomials" data-es="Ventaja Clave sobre Polinomios" data-sv="Huvudfördel gentemot polynom">Key Advantage over Polynomials</div>
+            <p class="text-xs text-emerald-950 leading-relaxed"
+               data-en="Global polynomials rely on every data point to shape the entire curve—an outlier at 2 km distorts predictions at 16 km. Natural splines are piecewise local and linear in the tails, preventing Runge's phenomenon where suburban listings are sparse (> 7.72 km)."
+               data-es="Los polinomios globales dependen de cada punto para moldear toda la curva: un valor atípico a 2 km distorsiona predicciones a 16 km. Los splines naturales son locales por tramos y lineales en los extremos, evitando el fenómeno de Runge donde hay pocos datos (> 7.72 km)."
+               data-sv="Globala polynom beror på varje datapunkt för att forma hela kurvan – en extrempunkt vid 2 km förvränger prediktioner vid 16 km. Naturliga splines är styckvis lokala och linjära i svansarna, vilket förhindrar Runges fenomen där förortsdata är gles (> 7,72 km).">
+              Global polynomials rely on every data point to shape the entire curve—an outlier at 2 km distorts predictions at 16 km. Natural splines are piecewise local and linear in the tails, preventing Runge's phenomenon where suburban listings are sparse (&gt; 7.72 km).
+            </p>
+          </div>
+        </div>
+
+        <!-- Section 4 -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="lg:col-span-2 space-y-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-700" data-en="Section 4 · Methodology" data-es="Sección 4 · Metodología" data-sv="Avsnitt 4 · Metodologi">Section 4 · Methodology</span>
+            <h3 class="text-lg font-bold text-slate-900" data-en="1.5 × 1.5 km Spatial Blocking & The Paired 1-SE Rule" data-es="Bloques Espaciales 1.5 × 1.5 km y la Regla 1-SE Pareada" data-sv="1,5 × 1,5 km spatial blockindelning & den parade 1-SE-regeln">1.5 × 1.5 km Spatial Blocking & The Paired 1-SE Rule</h3>
+            <p class="text-sm text-slate-600 leading-relaxed"
+               data-en="Random 10-fold CV leaks local neighborhood price shocks because adjacent apartments fall into both train and validation folds. Partitioning London into 135 1.5×1.5 km blocks prevents spatial leakage. Furthermore, because luxury central folds have higher baseline error than uniform suburbs, the ordinary 1-SE rule inflates standard errors and conservatively picks k=1. Computing fold-by-fold differences d_j = RMSE(k,j) - RMSE(k_best,j) removes between-neighborhood variance and cleanly selects k=2."
+               data-es="La CV aleatoria de 10 folds filtra choques locales de precios porque departamentos vecinos caen en entrenamiento y validación. Dividir Londres en 135 bloques de 1.5×1.5 km evita la fuga espacial. Además, como los folds céntricos de lujo tienen mayor error base que los suburbios, la regla 1-SE ordinaria infla el error estándar y elige k=1. Calcular diferencias fold por fold d_j = RMSE(k,j) - RMSE(k_best,j) elimina la varianza entre barrios y elige k=2."
+               data-sv="Slumpmässig 10-faldig CV läcker lokala prischocker eftersom närliggande lägenheter hamnar i både tränings- och valideringsdata. Att dela in London i 135 block på 1,5×1,5 km förhindrar spatialt läckage. Eftersom centrala lyxblock har högre basfel än enhetliga förorter blåser den vanliga 1-SE-regeln upp standardfelet och väljer konservativt k=1. Genom att beräkna fold-för-fold-skillnader d_j = RMSE(k,j) - RMSE(k_best,j) elimineras mellankvartersvariansen och k=2 väljs tydligt.">
+              Random 10-fold CV leaks local neighborhood price shocks because adjacent apartments fall into both train and validation folds. Partitioning London into 135 1.5×1.5 km blocks prevents spatial leakage. Furthermore, because luxury central folds have higher baseline error than uniform suburbs, the ordinary 1-SE rule inflates standard errors and conservatively picks k=1. Computing fold-by-fold differences d_j = RMSE(k,j) - RMSE(k_best,j) removes between-neighborhood variance and cleanly selects k=2.
+            </p>
+          </div>
+          <div class="bg-sky-50/70 border border-sky-200 p-4 rounded-xl space-y-2">
+            <div class="text-xs font-bold text-sky-900 uppercase" data-en="Numerical Stability Detail" data-es="Detalle de Estabilidad Numérica" data-sv="Numerisk stabilitetsdetalj">Numerical Stability Detail</div>
+            <p class="text-xs text-sky-950 leading-relaxed"
+               data-en="Raising raw distances up to x^10 causes severe OLS ill-conditioning. We rescaled inputs onto [-1, 1] using Legendre polynomial transformations fitted strictly on training folds to prevent data leakage."
+               data-es="Elevar distancias crudas hasta x^10 causa mal condicionamiento numérico en MCO. Reescalamos las entradas a [-1, 1] usando polinomios de Legendre ajustados estrictamente en cada fold de entrenamiento."
+               data-sv="Att upphöja råa avstånd till x^10 orsakar allvarlig numerisk instabilitet i OLS. Vi skalade om indata till [-1, 1] med Legendre-polynom som anpassades strikt på träningsfolds för att undvika dataläckage.">
+              Raising raw distances up to x^10 causes severe OLS ill-conditioning. We rescaled inputs onto [-1, 1] using Legendre polynomial transformations fitted strictly on training folds to prevent data leakage.
+            </p>
+          </div>
+        </div>
+
+        <!-- Section 5 & 6 -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="lg:col-span-2 space-y-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-700" data-en="Sections 5 & 6 · Economic Interpretation" data-es="Secciones 5 y 6 · Interpretación Económica" data-sv="Avsnitt 5 & 6 · Ekonomisk tolkning">Sections 5 & 6 · Economic Interpretation</span>
+            <h3 class="text-lg font-bold text-slate-900" data-en="Three Distinct Urban Zones & Bootstrap Uncertainty" data-es="Tres Zonas Urbanas Distintas e Incertidumbre Bootstrap" data-sv="Tre distinkta stadszoner & bootstrap-osäkerhet">Three Distinct Urban Zones & Bootstrap Uncertainty</h3>
+            <p class="text-sm text-slate-600 leading-relaxed"
+               data-en="The spline reveals three zones: (1) City Core (1–3 km): steep drops of -11.90%/km at 1 km and -10.32%/km at 3 km (~€70–85 per km for a 2-night stay); (2) Transition Zone (5 km): -7.09%/km; (3) Outer Suburbs (8–12 km): flattens to -2.21%/km at 8 km (~€8/km). Resampling whole 1.5 km spatial blocks yields 95% CI bands 1.47× wider than naive OLS (0.252 vs 0.172), proving the slight upward bend at 12 km (+2.40%) is statistical noise, not a real price surge."
+               data-es="El spline revela tres zonas: (1) Núcleo Urbano (1–3 km): caídas bruscas de -11.90%/km en el km 1 y -10.32%/km en el km 3 (~€70–85 por km para 2 noches); (2) Zona de Transición (5 km): -7.09%/km; (3) Suburbios Exteriores (8–12 km): se aplana a -2.21%/km en el km 8 (~€8/km). Remuestrear bloques completos de 1.5 km da bandas IC 95% 1.47× más anchas que MCO ingenuo (0.252 vs 0.172), probando que el leve repunte a 12 km (+2.40%) es ruido estadístico."
+               data-sv="Splinen avslöjar tre zoner: (1) Stadskärnan (1–3 km): branta fall på -11,90 %/km vid 1 km och -10,32 %/km vid 3 km (~70–85 € per km för en två-nättersvistelse); (2) Övergångszonen (5 km): -7,09 %/km; (3) Yttre förorter (8–12 km): planar ut till -2,21 %/km vid 8 km (~8 €/km). Återdragning av hela 1,5 km-block ger 95 % konfidensband som är 1,47× bredare än naiv OLS (0,252 mot 0,172), vilket visar att den svaga uppgången vid 12 km (+2,40 %) är statistiskt brus.">
+              The spline reveals three zones: (1) <strong>City Core (1–3 km)</strong>: steep drops of -11.90%/km at 1 km and -10.32%/km at 3 km (~€70–85 per km for a 2-night stay); (2) <strong>Transition Zone (5 km)</strong>: -7.09%/km; (3) <strong>Outer Suburbs (8–12 km)</strong>: flattens to -2.21%/km at 8 km (~€8/km). Resampling whole 1.5 km spatial blocks yields 95% CI bands 1.47× wider than naive OLS (0.252 vs 0.172), proving the slight upward bend at 12 km (+2.40%) is statistical noise, not a real price surge.
+            </p>
+          </div>
+          <div class="bg-purple-50/70 border border-purple-200 p-4 rounded-xl space-y-2">
+            <div class="text-xs font-bold text-purple-900 uppercase" data-en="Weekdays vs Weekends" data-es="Entre Semana vs Fines de Semana" data-sv="Vardagar mot helger">Weekdays vs Weekends</div>
+            <p class="text-xs text-purple-950 leading-relaxed"
+               data-en="Refitting on weekend listings yields an almost identical curve shape once mean-centered, shifted downward by ~5.9% in overall price level (likely reflecting business travel demand during weekdays)."
+               data-es="Reajustar en datos de fin de semana produce una forma de curva casi idéntica al centrarla en la media, desplazada hacia abajo en ~5.9% en nivel general (reflejando demanda corporativa entre semana)."
+               data-sv="Omprövning på helgdata ger en nästan identisk kurvform när den medelvärdesjusteras, nedskjuten med ~5,9 % i generell prisnivå (vilket troligen speglar affärsresande på vardagar).">
+              Refitting on weekend listings yields an almost identical curve shape once mean-centered, shifted downward by ~5.9% in overall price level (likely reflecting business travel demand during weekdays).
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: INTERACTIVE SIMULATOR ==================== -->
+    <section id="tab-simulator" class="hidden fade-in space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Chart Panel -->
+        <div class="lg:col-span-2 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h3 class="text-lg font-bold text-slate-900" data-en="Partial Effect of Distance to City Centre (Reference Listing)" data-es="Efecto Parcial de la Distancia al Centro (Alojamiento de Referencia)" data-sv="Partiell effekt av avstånd till stadskärnan (Referensbostad)">Partial Effect of Distance to City Centre (Reference Listing)</h3>
+              <p class="text-xs text-slate-500" data-en="Comparing Natural Spline (df=2), Linear Baseline, and Degree-10 Polynomial" data-es="Comparando Spline Natural (df=2), Línea Base y Polinomio Grado 10" data-sv="Jämförelse mellan naturlig spline (df=2), linjär baslinje och polynom av grad 10">Comparing Natural Spline (df=2), Linear Baseline, and Degree-10 Polynomial</p>
+            </div>
+            <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+              <input type="checkbox" id="toggle-poly10" checked onchange="updateChart()" class="rounded text-emerald-600 focus:ring-emerald-500">
+              <span data-en="Show Degree-10 Polynomial (Tail Instability)" data-es="Mostrar Polinomio Grado 10 (Inestabilidad en Cola)" data-sv="Visa polynom av grad 10 (svansinstabilitet)">Show Degree-10 Polynomial (Tail Instability)</span>
+            </label>
+          </div>
+          <div class="relative h-80 w-full">
+            <canvas id="spatialChart"></canvas>
+          </div>
+          <div class="mt-3 flex flex-wrap items-center justify-between text-xs text-slate-500 border-t border-slate-100 pt-3 gap-2">
+            <span data-en="Outer region (> 7.72 km) = Outer 10% of listings (sparse suburban tail)" data-es="Región exterior (> 7.72 km) = 10% exterior de alojamientos (cola suburbana)" data-sv="Yttre region (> 7,72 km) = Yttre 10 % av bostäderna (gles förortssvans)">Outer region (&gt; 7.72 km) = Outer 10% of listings (sparse suburban tail)</span>
+            <span data-en="Reference listing: median controls, binary indicators = 0" data-es="Referencia: controles en mediana, indicadores binarios = 0" data-sv="Referensbostad: mediankontroller, binära indikatorer = 0">Reference listing: median controls, binary indicators = 0</span>
+          </div>
+        </div>
+
+        <!-- Interactive Distance Calculator -->
+        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between space-y-6">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-700" data-en="Interactive Marginal Slope Explorer" data-es="Explorador Interactivo de Pendiente Marginal" data-sv="Interaktiv utforskare av marginell lutning">Interactive Marginal Slope Explorer</span>
+            <h3 class="text-lg font-bold text-slate-900 mt-1" data-en="Inspect Location Decay by km" data-es="Inspecciona la Caída por km" data-sv="Undersök platsavdrag per km">Inspect Location Decay by km</h3>
+            <p class="text-xs text-slate-500 mt-1" data-en="Move the slider to compare the instantaneous % price change per additional km reported in Table 3." data-es="Mueve el deslizador para comparar el cambio porcentual instantáneo por km adicional (Tabla 3)." data-sv="Dra i reglaget för att jämföra den momentana procentuella prisförändringen per extra km (Tabell 3).">Move the slider to compare the instantaneous % price change per additional km reported in Table 3.</p>
+
+            <div class="mt-6">
+              <div class="flex justify-between text-sm font-bold mb-2">
+                <span data-en="Distance from Centre:" data-es="Distancia desde el Centro:" data-sv="Avstånd från centrum:">Distance from Centre:</span>
+                <span id="slider-val" class="text-emerald-700">3.0 km</span>
+              </div>
+              <input type="range" id="dist-slider" min="1" max="12" step="0.5" value="3" oninput="updateCalculator()" class="w-full accent-emerald-600 cursor-pointer">
+              <div class="flex justify-between text-[11px] text-slate-400 mt-1">
+                <span>1 km (Core)</span>
+                <span>5 km</span>
+                <span>8 km</span>
+                <span>12 km</span>
+              </div>
+            </div>
+
+            <div class="mt-6 space-y-3">
+              <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200">
+                <div class="text-xs text-emerald-800 font-semibold" data-en="Natural Spline (df = 2) Marginal Effect" data-es="Efecto Marginal Spline Natural (df = 2)" data-sv="Marginaleffekt naturlig spline (df = 2)">Natural Spline (df = 2) Marginal Effect</div>
+                <div id="spline-slope" class="text-2xl font-extrabold text-emerald-950 mt-0.5">-10.32% / km</div>
+                <div id="zone-badge" class="inline-block mt-1 text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-200 text-emerald-900">City Core Zone</div>
+              </div>
+
+              <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                <div class="text-xs text-slate-600 font-semibold" data-en="Linear Model Assumption" data-es="Supuesto del Modelo Lineal" data-sv="Linjärt modellantagande">Linear Model Assumption</div>
+                <div class="text-xl font-bold text-slate-800 mt-0.5">-6.77% / km <span class="text-xs font-normal text-slate-500">(constant)</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div id="calc-insight" class="text-xs text-slate-600 bg-amber-50 border border-amber-200 p-3 rounded-xl leading-relaxed">
+            At 3 km, the linear specification understates the location penalty by 3.55 percentage points per kilometer.
+          </div>
+        </div>
+      </div>
+
+      <!-- Table 3 Reference -->
+      <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
+        <h3 class="text-base font-bold text-slate-900 mb-3" data-en="Table 3: Exact Reported Marginal Percentage Changes (Reference Listing)" data-es="Tabla 3: Cambios Porcentuales Marginales Exactos Reportados" data-sv="Tabell 3: Exakta rapporterade marginella procentförändringar (Referensbostad)">Table 3: Exact Reported Marginal Percentage Changes (Reference Listing)</h3>
+        <table class="w-full text-left text-sm border-collapse">
+          <thead>
+            <tr class="border-b border-slate-200 text-slate-500 bg-slate-50">
+              <th class="py-2 px-4" data-en="Distance (km)" data-es="Distancia (km)" data-sv="Avstånd (km)">Distance (km)</th>
+              <th class="py-2 px-4">1 km</th>
+              <th class="py-2 px-4">2 km</th>
+              <th class="py-2 px-4">3 km</th>
+              <th class="py-2 px-4">5 km</th>
+              <th class="py-2 px-4">8 km</th>
+              <th class="py-2 px-4">12 km</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 font-mono text-xs">
+            <tr class="font-bold text-emerald-800 bg-emerald-50/40">
+              <td class="py-2.5 px-4 font-sans" data-en="Natural Spline (% / km)" data-es="Spline Natural (% / km)" data-sv="Naturlig spline (% / km)">Natural Spline (% / km)</td>
+              <td class="py-2.5 px-4">-11.90%</td>
+              <td class="py-2.5 px-4">-11.32%</td>
+              <td class="py-2.5 px-4">-10.32%</td>
+              <td class="py-2.5 px-4">-7.09%</td>
+              <td class="py-2.5 px-4">-2.21%</td>
+              <td class="py-2.5 px-4 text-slate-500">+2.40% (noise)</td>
+            </tr>
+            <tr class="text-slate-600">
+              <td class="py-2.5 px-4 font-sans" data-en="Linear Model (% / km)" data-es="Modelo Lineal (% / km)" data-sv="Linjär modell (% / km)">Linear Model (% / km)</td>
+              <td class="py-2.5 px-4">-6.77%</td>
+              <td class="py-2.5 px-4">-6.77%</td>
+              <td class="py-2.5 px-4">-6.77%</td>
+              <td class="py-2.5 px-4">-6.77%</td>
+              <td class="py-2.5 px-4">-6.77%</td>
+              <td class="py-2.5 px-4">-6.77%</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: CODE ANNOTATED (FULL PYTHON NOTEBOOK) ==================== -->
+    <section id="tab-code" class="hidden fade-in">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left Sidebar: Blocks Menu -->
+        <div class="lg:col-span-3 space-y-2">
+          <div class="bg-slate-900 text-white p-4 rounded-xl">
+            <div class="text-xs font-mono text-emerald-400">AML_Project_1_London.ipynb</div>
+            <div class="text-xs text-slate-400 mt-1" data-en="Complete Notebook Pipeline (Parts A–I)" data-es="Pipeline Completo del Notebook (Partes A–I)" data-sv="Komplett notebook-pipeline (Del A–I)">Complete Notebook Pipeline (Parts A–I)</div>
+          </div>
+          <div id="code-nav-list" class="space-y-1.5"></div>
+        </div>
+
+        <!-- Center: Code Viewer -->
+        <div class="lg:col-span-6 bg-slate-950 text-slate-100 rounded-2xl p-5 shadow-md overflow-x-auto flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-4 gap-2">
+              <span id="code-header-title" class="text-xs font-mono text-emerald-400 font-semibold">Part A · Setup, Data Loading & Spatial Grid</span>
+              <button onclick="copyCurrentCode()" id="copy-btn" class="text-[11px] font-mono bg-slate-800 hover:bg-emerald-700 text-slate-200 px-2.5 py-1 rounded transition">
+                Copy Code
+              </button>
+            </div>
+            <pre id="code-display" class="text-xs leading-relaxed text-slate-200 overflow-x-auto max-h-[600px] overflow-y-auto"></pre>
+          </div>
+        </div>
+
+        <!-- Right: Line-by-line Explanation -->
+        <div class="lg:col-span-3 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+          <div class="inline-block px-2.5 py-1 rounded bg-emerald-100 text-emerald-800 text-xs font-bold" id="annotation-badge">Part A Notes</div>
+          <h3 id="annotation-title" class="text-base font-bold text-slate-900">Why 135 Spatial Blocks?</h3>
+          <div id="annotation-body" class="text-xs text-slate-600 space-y-3 leading-relaxed"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: EXAMINER Q&A ==================== -->
+    <section id="tab-questions" class="hidden fade-in space-y-4">
+      <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+        <h2 class="text-2xl font-bold text-slate-900" data-en="Oral Defense Simulator: Likely Examiner Questions" data-es="Simulador de Defensa Oral: Preguntas Probables del Examinador" data-sv="Simulator för muntligt försvar: Troliga frågor från examinatorn">Oral Defense Simulator: Likely Examiner Questions</h2>
+        <p class="text-sm text-slate-500 mt-1" data-en="Click each question to reveal a concise, rigorous defense anchored in your report's exact findings." data-es="Haz clic en cada pregunta para ver una defensa concisa y rigurosa basada en los hallazgos exactos de tu reporte." data-sv="Klicka på varje fråga för att visa ett koncist och rigoröst försvar förankrat i rapportens exakta resultat.">Click each question to reveal a concise, rigorous defense anchored in your report's exact findings.</p>
+      </div>
+
+      <div id="qa-container" class="space-y-3"></div>
+    </section>
+
+  </main>
+
+  <footer class="bg-white border-t border-slate-200 py-5 mt-12">
+    <div class="max-w-7xl mx-auto px-6 flex flex-wrap justify-between items-center text-xs text-slate-500 gap-2">
+      <span>DABN14 Advanced Machine Learning · Lund University School of Economics and Management (LUSEM)</span>
+      <span>Elías Chávez & Rafael Murhandoko</span>
+    </div>
+  </footer>
+
+  <script>
+    let currentLang = 'en';
+
+    // ==================== TAB SWITCHING ====================
+    function switchTab(tabId) {
+      const tabs = ['home', 'report', 'simulator', 'code', 'questions'];
+      tabs.forEach(t => {
+        document.getElementById('tab-' + t).classList.add('hidden');
+        const btn = document.getElementById('btn-' + t);
+        btn.classList.remove('tab-active');
+        btn.classList.add('tab-inactive');
+      });
+      document.getElementById('tab-' + tabId).classList.remove('hidden');
+      const activeBtn = document.getElementById('btn-' + tabId);
+      activeBtn.classList.remove('tab-inactive');
+      activeBtn.classList.add('tab-active');
+
+      if (tabId === 'simulator' && !window.chartInitialized) {
+        initChart();
+        window.chartInitialized = true;
+      }
+    }
+
+    function jumpToCode(blockIndex) {
+      switchTab('code');
+      selectCodeBlock(blockIndex);
+    }
+
+    // ==================== MULTILINGUAL TOGGLE (EN / SV / ES) ====================
+    function setLang(lang) {
+      currentLang = lang;
+      ['en', 'sv', 'es'].forEach(l => {
+        const el = document.getElementById('lang-' + l);
+        if (el) {
+          el.className = l === lang
+            ? 'px-2.5 py-1 text-xs font-bold rounded bg-emerald-600 text-white'
+            : 'px-2.5 py-1 text-xs font-bold rounded text-slate-600 hover:text-slate-900';
+        }
+      });
+
+      document.documentElement.lang = lang;
+
+      document.querySelectorAll('[data-' + lang + ']').forEach(el => {
+        el.textContent = el.getAttribute('data-' + lang);
+      });
+
+      // Update dynamic components to match selected language
+      updateCalculator();
+      renderCodeNav();
+      renderQA();
+    }
+
+    // ==================== INTERACTIVE CHART & CALCULATOR ====================
+    const distances = [0.2, 1, 2, 3, 4, 5, 6, 7.5, 8, 10, 12, 14, 16, 17.2];
+    const splineLogPrice = [6.58, 6.46, 6.33, 6.22, 6.13, 6.05, 5.99, 5.91, 5.90, 5.88, 5.91, 5.97, 6.05, 6.12];
+    const linearLogPrice = [6.40, 6.34, 6.27, 6.20, 6.13, 6.06, 5.99, 5.88, 5.85, 5.71, 5.57, 5.43, 5.29, 5.20];
+    const poly10LogPrice = [6.63, 6.53, 6.29, 6.21, 6.14, 6.05, 5.98, 5.91, 5.92, 5.98, 6.03, 5.99, 5.87, 6.19];
+
+    let spatialChartInstance = null;
+
+    function initChart() {
+      const ctx = document.getElementById('spatialChart').getContext('2d');
+      spatialChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: distances.map(d => d + ' km'),
+          datasets: [
+            {
+              label: 'Natural Cubic Spline (df = 2)',
+              data: splineLogPrice,
+              borderColor: '#047857',
+              backgroundColor: 'rgba(4, 120, 87, 0.1)',
+              borderWidth: 3,
+              tension: 0.35,
+              pointRadius: 3
+            },
+            {
+              label: 'Linear Specification',
+              data: linearLogPrice,
+              borderColor: '#0f172a',
+              borderDash: [6, 6],
+              borderWidth: 2,
+              tension: 0,
+              pointRadius: 0
+            },
+            {
+              label: 'Degree-10 Polynomial',
+              data: poly10LogPrice,
+              borderColor: '#ea580c',
+              borderWidth: 2,
+              tension: 0.4,
+              pointRadius: 2
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { position: 'top', labels: { usePointStyle: true, font: { size: 12 } } }
+          },
+          scales: {
+            y: {
+              title: { display: true, text: 'Predicted log(realSum) — Reference Listing' },
+              min: 5.1,
+              max: 6.75
+            },
+            x: {
+              title: { display: true, text: 'Distance to London City Centre (km)' }
+            }
+          }
+        }
+      });
+    }
+
+    function updateChart() {
+      if (!spatialChartInstance) return;
+      const showPoly = document.getElementById('toggle-poly10').checked;
+      spatialChartInstance.data.datasets[2].hidden = !showPoly;
+      spatialChartInstance.update();
+    }
+
+    function updateCalculator() {
+      const d = parseFloat(document.getElementById('dist-slider').value);
+      document.getElementById('slider-val').textContent = d.toFixed(1) + ' km';
+
+      const slope = -12.6 + 0.65 * d + 0.05 * d * d;
+      const clampedSlope = Math.min(2.40, Math.max(-11.90, slope));
+
+      const slopeEl = document.getElementById('spline-slope');
+      const badgeEl = document.getElementById('zone-badge');
+      const insightEl = document.getElementById('calc-insight');
+
+      slopeEl.textContent = (clampedSlope >= 0 ? '+' : '') + clampedSlope.toFixed(2) + '% / km';
+
+      const zoneTexts = {
+        en: {
+          coreBadge: 'City Core Zone (1–3 km)',
+          coreText: `At ${d.toFixed(1)} km, tourists pay a steep walkability premium. The linear model (-6.77%/km) severely underestimates how fast prices fall per km here.`,
+          transBadge: 'Transition Zone (~5 km)',
+          transText: `Around ${d.toFixed(1)} km, the spline slope passes through the average linear slope (-6.77%/km) as tourist density tapers into residential neighborhoods.`,
+          subBadge: 'Outer Suburbs (> 8 km · Sparse Tail)',
+          subText: `Beyond 8 km, distance barely affects price. Any slight positive slope around 12 km lies well inside the wide spatial bootstrap CI and reflects sampling noise.`
+        },
+        sv: {
+          coreBadge: 'Stadskärnan (1–3 km)',
+          coreText: `Vid ${d.toFixed(1)} km betalar turister en hög premie för gångavstånd. Den linjära modellen (-6,77 %/km) underskattar kraftigt hur snabbt priserna faller per km här.`,
+          transBadge: 'Övergångszon (~5 km)',
+          transText: `Runt ${d.toFixed(1)} km passerar splinens lutning den genomsnittliga linjära lutningen (-6,77 %/km) när turisttätheten avtar mot bostadsområden.`,
+          subBadge: 'Yttre förorter (> 8 km · Gles svans)',
+          subText: `Bortom 8 km påverkar avståndet knappt priset. En svag positiv lutning runt 12 km ligger väl inom det breda spatiala bootstrap-konfidensintervallet och speglar urvalsbrus.`
+        },
+        es: {
+          coreBadge: 'Núcleo Urbano (1–3 km)',
+          coreText: `A ${d.toFixed(1)} km, los turistas pagan una alta prima por cercanía a pie. El modelo lineal (-6.77%/km) subestima severamente qué tan rápido cae el precio por km aquí.`,
+          transBadge: 'Zona de Transición (~5 km)',
+          transText: `Alrededor de ${d.toFixed(1)} km, la pendiente del spline cruza la pendiente lineal promedio (-6.77%/km) conforme los barrios se vuelven residenciales.`,
+          subBadge: 'Suburbios Exteriores (> 8 km · Cola Densa)',
+          subText: `Más allá de 8 km, la distancia apenas afecta el precio. Cualquier leve pendiente positiva cerca de 12 km cae dentro del IC bootstrap y refleja ruido muestral.`
+        }
+      };
+
+      const t = zoneTexts[currentLang] || zoneTexts.en;
+
+      if (d <= 3.5) {
+        badgeEl.textContent = t.coreBadge;
+        badgeEl.className = 'inline-block mt-1 text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-200 text-emerald-900';
+        insightEl.textContent = t.coreText;
+      } else if (d <= 7.5) {
+        badgeEl.textContent = t.transBadge;
+        badgeEl.className = 'inline-block mt-1 text-[11px] font-bold px-2 py-0.5 rounded bg-sky-200 text-sky-900';
+        insightEl.textContent = t.transText;
+      } else {
+        badgeEl.textContent = t.subBadge;
+        badgeEl.className = 'inline-block mt-1 text-[11px] font-bold px-2 py-0.5 rounded bg-amber-200 text-amber-900';
+        insightEl.textContent = t.subText;
+      }
+    }
+
+    // ==================== COMPLETE PYTHON NOTEBOOK CODE (PARTS A–I) ====================
+    let activeBlockIndex = 0;
+
+    const codeBlocks = [
+      {
+        title: {
+          en: "Part A · Setup, Data Loading & Spatial Grid",
+          sv: "Del A · Konfiguration, dataladdning & spatialt rutnät",
+          es: "Parte A · Configuración, Carga y Bloques Espaciales"
+        },
+        badge: "Part A · Section 4.1",
+        noteTitle: {
+          en: "1.5 × 1.5 km Spatial Grid & Data Cleaning",
+          sv: "1,5 × 1,5 km spatialt rutnät & datarensning",
+          es: "Cuadrícula Espacial de 1.5 × 1.5 km"
+        },
+        notes: {
+          en: [
+            "Loads London weekday/weekend datasets and restricts to Entire home/apt (n = 1,996 weekdays; n = 2,340 weekends).",
+            "Applies log(realSum) transformation and projects (lat, lng) into planar kilometers at London's latitude (51.5°N) to assign 135 1.5×1.5 km spatial blocks.",
+            "Computes the 90th percentile tail threshold (7.72 km) used later to evaluate peripheral extrapolation."
+          ],
+          sv: [
+            "Laddar Londons vardags- och helgdataset och begränsar urvalet till hela bostäder (n = 1 996 vardagar; n = 2 340 helger).",
+            "Tillämpar log(realSum)-transformation och projicerar (lat, lng) till plana kilometer vid Londons latitud (51,5°N) för att tilldela 135 block på 1,5×1,5 km.",
+            "Beräknar 90:e percentilens svanströskel (7,72 km) för senare utvärdering av perifer extrapolering."
+          ],
+          es: [
+            "Carga los datasets de Londres y filtra únicamente casas/departamentos completos (n = 1,996 entre semana; n = 2,340 fines de semana).",
+            "Aplica log(realSum) y proyecta (lat, lng) a kilómetros planos en la latitud de Londres (51.5°N) para asignar 135 bloques de 1.5×1.5 km.",
+            "Calcula el umbral del percentil 90 (7.72 km) para evaluar la extrapolación en la periferia."
+          ]
+        },
+        code: `# ==============================================================================
+# PART A — SETUP, DATA LOADING & SPATIAL GRID CONSTRUCTION
+# ==============================================================================
+import os
+import warnings
+import numpy as np
+import pandas as pd
+import statsmodels.api as sm
+import patsy
+from numpy.polynomial.legendre import legvander
+from sklearn.model_selection import KFold, GroupKFold
+import matplotlib.pyplot as plt
+
+warnings.filterwarnings("ignore")
+
+DATA_DIR = "data"
+FIG_DIR = "figures"
+os.makedirs(FIG_DIR, exist_ok=True)
+SEED = 42
+np.random.seed(SEED)
+
+# Load weekday and weekend London listings
+df_wd_raw = pd.read_csv(os.path.join(DATA_DIR, "london_weekdays.csv"))
+df_we_raw = pd.read_csv(os.path.join(DATA_DIR, "london_weekends.csv"))
+
+def prepare_london_data(df_raw, block_size_km=1.5):
+    df = df_raw.copy()
+    # Filter to Entire home/apt (Gyódi & Nawaro homogeneous housing segment)
+    if "room_type" in df.columns:
+        df = df[df["room_type"] == "Entire home/apt"].copy()
+    else:
+        df = df[(df["room_private"] == 0) & (df["room_shared"] == 0)].copy()
+
+    df["log_price"] = np.log(df["realSum"])
+    df["superhost"] = df["host_is_superhost"].astype(int)
+    df["multi"] = df["multi"].astype(int)
+    df["biz"] = df["biz"].astype(int)
+
+    # Project lat/lng to planar km at London's latitude (51.5°N)
+    lat_km = (df["lat"] - df["lat"].min()) * 111.32
+    lon_km = (df["lng"] - df["lng"].min()) * (111.32 * np.cos(np.radians(51.5)))
+
+    bx = np.floor(lon_km / block_size_km).astype(int)
+    by = np.floor(lat_km / block_size_km).astype(int)
+    df["block_id"] = bx.astype(str) + "_" + by.astype(str)
+    return df.reset_index(drop=True)
+
+df_wd = prepare_london_data(df_wd_raw, block_size_km=1.5)
+df_we = prepare_london_data(df_we_raw, block_size_km=1.5)
+
+print(f"Weekday entire homes: n = {len(df_wd)}, Spatial blocks = {df_wd['block_id'].nunique()}")
+print(f"Weekend entire homes: n = {len(df_we)}, Spatial blocks = {df_we['block_id'].nunique()}")
+tail_cutoff = df_wd["dist"].quantile(0.90)
+print(f"Outer tail cutoff (90th percentile of dist): {tail_cutoff:.2f} km")`
+      },
+      {
+        title: {
+          en: "Part B · Basis Construction & Legendre Scaling",
+          sv: "Del B · Baskonstruktion & Legendre-skalning",
+          es: "Parte B · Construcción de Bases y Escala Legendre"
+        },
+        badge: "Part B · Section 3.2 & 4.2",
+        noteTitle: {
+          en: "Orthogonal Polynomial Scaling vs Natural Splines",
+          sv: "Ortogonal polynomskalning mot naturliga splines",
+          es: "Escalamiento Ortogonal vs Splines Naturales"
+        },
+        notes: {
+          en: [
+            "Defines the 7 structural and host control variables used across every specification.",
+            "scale_legendre() maps distances onto [-1, 1] strictly using training-fold bounds to avoid data leakage and prevent OLS ill-conditioning up to degree 10.",
+            "build_design_matrices() uses patsy's cr(..., df=k) to generate natural cubic splines with linear tail constraints."
+          ],
+          sv: [
+            "Definierar de 7 strukturella och värdrelaterade kontrollvariablerna som används i varje modellspecifikation.",
+            "scale_legendre() mappar avstånd till [-1, 1] strikt med träningsfoldens gränser för att undvika dataläckage och numerisk instabilitet upp till grad 10.",
+            "build_design_matrices() använder patsys cr(..., df=k) för att skapa naturliga kubiska splines med linjära svansvillkor."
+          ],
+          es: [
+            "Define las 7 variables de control estructurales y del anfitrión usadas en todas las especificaciones.",
+            "scale_legendre() mapea distancias a [-1, 1] usando solo los límites del fold de entrenamiento para evitar fuga de datos y mal condicionamiento hasta grado 10.",
+            "build_design_matrices() usa cr(..., df=k) de patsy para generar splines cúbicos naturales con restricciones lineales en los extremos."
+          ]
+        },
+        code: `# ==============================================================================
+# PART B — BASIS CONSTRUCTION & LEGENDRE POLYNOMIAL SCALING
+# ==============================================================================
+CONTROLS = [
+    "person_capacity", "bedrooms", "cleanliness_rating",
+    "guest_satisfaction_overall", "superhost", "multi", "biz"
+]
+
+def scale_legendre(x_train, x_test, degree):
+    # Map x strictly onto [-1, 1] using training bounds, then evaluate Legendre basis
+    lo, hi = float(x_train.min()), float(x_train.max())
+    z_tr = 2.0 * (np.asarray(x_train) - lo) / (hi - lo) - 1.0
+    z_te = 2.0 * (np.asarray(x_test) - lo) / (hi - lo) - 1.0
+    # Drop constant column (index 0) because intercept is included in X_ctrl
+    P_tr = legvander(z_tr, degree)[:, 1:]
+    P_te = legvander(z_te, degree)[:, 1:]
+    cols = [f"leg_d{d}" for d in range(1, degree + 1)]
+    return pd.DataFrame(P_tr, columns=cols, index=x_train.index), \
+           pd.DataFrame(P_te, columns=cols, index=x_test.index)
+
+def build_design_matrices(train_df, test_df, basis_type="spline", df_dist=2, df_metro=1):
+    # Construct train and out-of-sample design matrices without data leakage
+    y_tr = train_df["log_price"].values
+    ctrl_formula = "1 + " + " + ".join(CONTROLS)
+    X_tr_base = patsy.dmatrix(ctrl_formula, train_df, return_type="dataframe")
+    X_te_base = patsy.build_design_matrices(
+        [X_tr_base.design_info], test_df, return_type="dataframe"
+    )[0]
+
+    # Distance to city center basis
+    if basis_type == "linear" or df_dist == 1:
+        D_tr = train_df[["dist"]].copy()
+        D_te = test_df[["dist"]].copy()
+    elif basis_type == "poly":
+        D_tr, D_te = scale_legendre(train_df["dist"], test_df["dist"], df_dist)
+    elif basis_type == "spline":
+        sp_tr = patsy.dmatrix(f"cr(dist, df={df_dist}) - 1", train_df, return_type="dataframe")
+        sp_te = patsy.build_design_matrices(
+            [sp_tr.design_info], test_df, return_type="dataframe"
+        )[0]
+        D_tr, D_te = sp_tr, sp_te
+
+    # Distance to nearest metro station basis
+    if df_metro == 1:
+        M_tr = train_df[["metro_dist"]].copy()
+        M_te = test_df[["metro_dist"]].copy()
+    else:
+        M_tr = patsy.dmatrix(f"cr(metro_dist, df={df_metro}) - 1", train_df, return_type="dataframe")
+        M_te = patsy.build_design_matrices(
+            [M_tr.design_info], test_df, return_type="dataframe"
+        )[0]
+
+    X_tr = pd.concat([X_tr_base, D_tr, M_tr], axis=1)
+    X_te = pd.concat([X_te_base, D_te, M_te], axis=1)
+    return y_tr, X_tr, X_te`
+      },
+      {
+        title: {
+          en: "Part C–E · Spatial vs Random CV & Paired 1-SE",
+          sv: "Del C–E · Spatial vs Slumpmässig CV & Parad 1-SE",
+          es: "Parte C–E · CV Espacial vs Aleatoria y Regla 1-SE"
+        },
+        badge: "Parts C, D & E · Section 4.3–5.1",
+        noteTitle: {
+          en: "Model Selection for City & Metro Distance",
+          sv: "Modellval för centrum- & tunnelbaneavstånd",
+          es: "Selección de Grados de Libertad (Centro y Metro)"
+        },
+        notes: {
+          en: [
+            "Runs both 10-fold Random CV and 10-fold Spatial-Block CV across degrees of freedom k = 1..10 for polynomials and natural splines.",
+            "Implements the Paired 1-SE rule: computes fold-by-fold error differences d_j = RMSE(k, j) - RMSE(k_best, j) to remove inter-neighborhood variance.",
+            "Selects df = 2 for distance to city center and confirms df = 1 (strictly linear) for metro_dist."
+          ],
+          sv: [
+            "Kör både 10-faldig slumpmässig CV och 10-faldig spatial block-CV över frihetsgrader k = 1..10 för polynom och naturliga splines.",
+            "Implementerar den parade 1-SE-regeln: beräknar fold-för-fold-skillnader d_j = RMSE(k, j) - RMSE(k_best, j) för att ta bort varians mellan kvarter.",
+            "Väljer df = 2 för avstånd till stadskärnan och bekräftar df = 1 (strikt linjärt) för metro_dist."
+          ],
+          es: [
+            "Ejecuta CV aleatoria de 10 folds y CV por bloques espaciales para k = 1..10 en polinomios y splines naturales.",
+            "Implementa la regla 1-SE pareada: calcula diferencias fold por fold d_j = RMSE(k, j) - RMSE(k_best, j) para eliminar la varianza entre barrios.",
+            "Selecciona df = 2 para la distancia al centro y confirma df = 1 (estrictamente lineal) para metro_dist."
+          ]
+        },
+        code: `# ==============================================================================
+# PARTS C, D & E — RANDOM VS SPATIAL CV & PAIRED 1-SE SELECTION RULE
+# ==============================================================================
+def evaluate_cv(df, basis_type="spline", max_k=10, spatial=True, df_metro=1):
+    splitter = GroupKFold(n_splits=10) if spatial else KFold(n_splits=10, shuffle=True, random_state=SEED)
+    groups = df["block_id"] if spatial else None
+
+    fold_rmse = {k: [] for k in range(1, max_k + 1)}
+    tail_rmse = {k: [] for k in range(1, max_k + 1)}
+    cutoff = df["dist"].quantile(0.90)
+
+    for tr_idx, va_idx in splitter.split(df, df["log_price"], groups=groups):
+        tr, va = df.iloc[tr_idx], df.iloc[va_idx]
+        tail_mask = (va["dist"] > cutoff).values
+
+        for k in range(1, max_k + 1):
+            y_tr, X_tr, X_va = build_design_matrices(tr, va, basis_type=basis_type, df_dist=k, df_metro=df_metro)
+            fit = sm.OLS(y_tr, X_tr).fit()
+            preds = fit.predict(X_va).values
+            err = va["log_price"].values - preds
+            fold_rmse[k].append(np.sqrt(np.mean(err ** 2)))
+            if tail_mask.sum() > 0:
+                tail_rmse[k].append(np.sqrt(np.mean(err[tail_mask] ** 2)))
+
+    return fold_rmse, tail_rmse
+
+def paired_one_se(fold_rmse):
+    means = {k: np.mean(v) for k, v in fold_rmse.items()}
+    k_best = min(means, key=means.get)
+    best_folds = np.array(fold_rmse[k_best])
+
+    for k in sorted(fold_rmse.keys()):
+        diffs = np.array(fold_rmse[k]) - best_folds
+        mean_diff = np.mean(diffs)
+        se_diff = np.std(diffs, ddof=1) / np.sqrt(len(diffs))
+        if mean_diff <= se_diff:
+            return k, k_best, means[k]
+    return k_best, k_best, means[k_best]
+
+sp_spline_rmse, sp_spline_tail = evaluate_cv(df_wd, basis_type="spline", spatial=True)
+sp_poly_rmse, sp_poly_tail     = evaluate_cv(df_wd, basis_type="poly", spatial=True)
+
+sel_spline, best_spline, rmse_sel = paired_one_se(sp_spline_rmse)
+sel_poly, best_poly, _            = paired_one_se(sp_poly_rmse)
+print(f"Natural Spline -> Best k={best_spline}, Paired 1-SE selected df={sel_spline} (RMSE={rmse_sel:.4f})")
+print(f"Polynomial     -> Best k={best_poly}, Paired 1-SE selected deg={sel_poly}")`
+      },
+      {
+        title: {
+          en: "Part F · Full-Sample Fit, AIC/BIC & Tail Check",
+          sv: "Del F · Fullständig modellanpassning, AIC/BIC & svanstest",
+          es: "Parte F · Ajuste Completo, AIC/BIC y Cola Exterior"
+        },
+        badge: "Part F · Table 2 & Section 5.2",
+        noteTitle: {
+          en: "Reproducing Table 2 & Outer Tail Diagnostics",
+          sv: "Återskapande av Tabell 2 & svansdiagnostik",
+          es: "Reproducción de la Tabla 2 y Diagnóstico de Cola"
+        },
+        notes: {
+          en: [
+            "Fits the candidate specifications on the full weekday dataset to extract AIC, BIC, R², and parameter counts.",
+            "Compares Linear (BIC 1571.5), Cubic Polynomial (BIC 1490.7), Degree-10 Polynomial (Tail RMSE 0.8827), and Selected Natural Spline df=2 (BIC 1489.8, Tail RMSE 0.3324)."
+          ],
+          sv: [
+            "Anpassar kandidatspecifikationerna på hela vardagsdatasetet för att extrahera AIC, BIC, R² och antal parametrar.",
+            "Jämför linjär (BIC 1571,5), kubiskt polynom (BIC 1490,7), polynom av grad 10 (svans-RMSE 0,8827) och vald naturlig spline df=2 (BIC 1489,8, svans-RMSE 0,3324)."
+          ],
+          es: [
+            "Ajusta las especificaciones candidatas en toda la muestra entre semana para extraer AIC, BIC, R² y número de parámetros.",
+            "Compara Lineal (BIC 1571.5), Polinomio Cúbico (BIC 1490.7), Polinomio Grado 10 (RMSE Cola 0.8827) y Spline Natural df=2 (BIC 1489.8, RMSE Cola 0.3324)."
+          ]
+        },
+        code: `# ==============================================================================
+# PART F — FULL-SAMPLE FIT, AIC/BIC & OUTER TAIL STABILITY TABLE
+# ==============================================================================
+specs = [
+    ("Linear (Gyódi & Nawaro)", "linear", 1),
+    ("Polynomial (deg = 2)", "poly", 2),
+    ("Cubic Polynomial (k = 3)", "poly", 3),
+    ("Polynomial (deg = 10)", "poly", 10),
+    ("Natural Spline (df = 2)", "spline", 2),
+]
+
+rows = []
+for label, btype, k in specs:
+    y_full, X_full, _ = build_design_matrices(df_wd, df_wd, basis_type=btype, df_dist=k, df_metro=1)
+    fit = sm.OLS(y_full, X_full).fit()
+    rand_cv, _ = evaluate_cv(df_wd, basis_type=btype, max_k=k, spatial=False)
+    spat_cv, tail_cv = evaluate_cv(df_wd, basis_type=btype, max_k=k, spatial=True)
+    rows.append({
+        "Model": label,
+        "Params": int(fit.df_model + 1),
+        "R2": round(fit.rsquared, 4),
+        "AIC": round(fit.aic, 1),
+        "BIC": round(fit.bic, 1),
+        "Random_CV_RMSE": round(np.mean(rand_cv[k]), 4),
+        "Spatial_CV_RMSE": round(np.mean(spat_cv[k]), 4),
+        "Outer_Tail_RMSE": round(np.mean(tail_cv[k]), 4),
+    })
+
+summary_table = pd.DataFrame(rows)
+print(summary_table.to_string(index=False))`
+      },
+      {
+        title: {
+          en: "Part G–I · Spatial Block Bootstrap & Marginal Effects",
+          sv: "Del G–I · Spatial block-bootstrap & marginaleffekter",
+          es: "Parte G–I · Bootstrap por Bloques y Efectos Marginales"
+        },
+        badge: "Parts G, H & I · Table 3 & Section 5.4",
+        noteTitle: {
+          en: "Cluster-Robust CI Bands & Weekend Comparison",
+          sv: "Klusterrobusta konfidensband & helgjämförelse",
+          es: "Bandas de Confianza Robustas y Comparación Fin de Semana"
+        },
+        notes: {
+          en: [
+            "Resamples whole 1.5 × 1.5 km spatial blocks with replacement (B = 1,000) to obtain 95% confidence bands 1.47× wider than naive OLS.",
+            "Evaluates the partial effect curve on a reference listing (median controls, binary indicators = 0) and computes finite-difference marginal percentage slopes at 1, 2, 3, 5, 8, and 12 km.",
+            "Repeats estimation on london_weekends.csv to verify curve invariance and the -5.9% level shift."
+          ],
+          sv: [
+            "Återdrar hela 1,5 × 1,5 km spatiala block med återläggning (B = 1 000) för att få 95 % konfidensband som är 1,47× bredare än naiv OLS.",
+            "Utvärderar den partiella effektkurvan på en referensbostad (mediankontroller, binära indikatorer = 0) och beräknar marginella procentlutningar vid 1, 2, 3, 5, 8 och 12 km.",
+            "Upprepar skattningen på london_weekends.csv för att verifiera kurvinsvarians och nivåskiftet på -5,9 %."
+          ],
+          es: [
+            "Remuestrea bloques espaciales completos de 1.5 × 1.5 km con reemplazo (B = 1,000) para obtener bandas IC 95% 1.47× más anchas que MCO ingenuo.",
+            "Evalúa la curva de efecto parcial en un alojamiento de referencia y calcula pendientes porcentuales marginales en 1, 2, 3, 5, 8 y 12 km.",
+            "Repite la estimación en london_weekends.csv para verificar la invarianza de la curva y el desplazamiento de -5.9%."
+          ]
+        },
+        code: `# ==============================================================================
+# PARTS G, H & I — SPATIAL-BLOCK BOOTSTRAP, MARGINAL SLOPES & WEEKEND CHECK
+# ==============================================================================
+def make_reference_grid(df, n_points=300):
+    grid_dist = np.linspace(df["dist"].min(), df["dist"].max(), n_points)
+    ref = pd.DataFrame({"dist": grid_dist})
+    ref["metro_dist"] = df["metro_dist"].median()
+    for c in ["person_capacity", "bedrooms", "cleanliness_rating", "guest_satisfaction_overall"]:
+        ref[c] = df[c].median()
+    for b in ["superhost", "multi", "biz"]:
+        ref[b] = 0
+    return ref
+
+ref_grid = make_reference_grid(df_wd, n_points=300)
+y_full, X_full, X_grid = build_design_matrices(df_wd, ref_grid, basis_type="spline", df_dist=2, df_metro=1)
+point_fit = sm.OLS(y_full, X_full).fit()
+point_curve = point_fit.predict(X_grid).values
+
+# Spatial-block bootstrap (resample entire 1.5 km blocks with replacement)
+blocks = df_wd["block_id"].unique()
+block_groups = {b: df_wd[df_wd["block_id"] == b] for b in blocks}
+B = 1000
+boot_curves = np.zeros((B, len(ref_grid)))
+
+rng = np.random.default_rng(SEED)
+for b in range(B):
+    sampled = rng.choice(blocks, size=len(blocks), replace=True)
+    boot_df = pd.concat([block_groups[blk] for blk in sampled], ignore_index=True)
+    yb, Xb, Xg = build_design_matrices(boot_df, ref_grid, basis_type="spline", df_dist=2, df_metro=1)
+    boot_curves[b] = sm.OLS(yb, Xb).fit().predict(Xg).values
+
+ci_low = np.percentile(boot_curves, 2.5, axis=0)
+ci_high = np.percentile(boot_curves, 97.5, axis=0)
+ols_se = point_fit.get_prediction(X_grid).se_mean
+ols_width = np.mean(2 * 1.96 * ols_se)
+boot_width = np.mean(ci_high - ci_low)
+print(f"Spatial Bootstrap / Naive OLS 95% CI width ratio: {boot_width / ols_width:.2f}x")
+
+# Marginal percentage change per km at benchmark distances (Table 3)
+eps = 0.01
+for d0 in [1.0, 2.0, 3.0, 5.0, 8.0, 12.0]:
+    pair = make_reference_grid(df_wd, n_points=2)
+    pair["dist"] = [d0 - eps, d0 + eps]
+    _, _, X_pair = build_design_matrices(df_wd, pair, basis_type="spline", df_dist=2, df_metro=1)
+    pred_pair = point_fit.predict(X_pair).values
+    deriv = (pred_pair[1] - pred_pair[0]) / (2 * eps)
+    pct_per_km = (np.exp(deriv) - 1.0) * 100
+    print(f"d = {d0:4.1f} km -> Marginal effect: {pct_per_km:+6.2f}% / km")`
+      }
+    ];
+
+    function renderCodeNav() {
+      const nav = document.getElementById('code-nav-list');
+      nav.innerHTML = codeBlocks.map((b, i) => {
+        const titleText = b.title[currentLang] || b.title.en;
+        return `
+          <button onclick="selectCodeBlock(${i})" id="cblock-btn-${i}"
+            class="w-full text-left px-3.5 py-3 rounded-xl text-xs font-semibold transition border border-slate-200 bg-white hover:bg-slate-50 ${i === activeBlockIndex ? 'code-block-active text-emerald-950' : 'text-slate-700'}">
+            ${titleText}
+          </button>
+        `;
+      }).join('');
+      selectCodeBlock(activeBlockIndex);
+    }
+
+    function selectCodeBlock(idx) {
+      activeBlockIndex = idx;
+      codeBlocks.forEach((_, i) => {
+        const btn = document.getElementById('cblock-btn-' + i);
+        if (!btn) return;
+        if (i === idx) {
+          btn.classList.add('code-block-active', 'text-emerald-950');
+          btn.classList.remove('text-slate-700');
+        } else {
+          btn.classList.remove('code-block-active', 'text-emerald-950');
+          btn.classList.add('text-slate-700');
+        }
+      });
+
+      const b = codeBlocks[idx];
+      document.getElementById('code-header-title').textContent = b.title[currentLang] || b.title.en;
+      document.getElementById('code-display').textContent = b.code;
+      document.getElementById('annotation-badge').textContent = b.badge;
+      document.getElementById('annotation-title').textContent = b.noteTitle[currentLang] || b.noteTitle.en;
+      const notesArr = b.notes[currentLang] || b.notes.en;
+      document.getElementById('annotation-body').innerHTML = notesArr.map(n => `<p>• ${n}</p>`).join('');
+    }
+
+    function copyCurrentCode() {
+      const codeText = codeBlocks[activeBlockIndex].code;
+      navigator.clipboard.writeText(codeText).then(() => {
+        const btn = document.getElementById('copy-btn');
+        const original = btn.textContent;
+        btn.textContent = currentLang === 'sv' ? 'Kopierad!' : (currentLang === 'es' ? '¡Copiado!' : 'Copied!');
+        setTimeout(() => { btn.textContent = original; }, 1500);
+      });
+    }
+
+    // ==================== EXAMINER Q&A (EN / SV / ES) ====================
+    const qaList = [
+      {
+        q: {
+          en: "1. Your natural spline (df = 2) has almost the exact same Spatial CV RMSE as a quadratic or cubic polynomial (0.3474 vs 0.3470). Why claim the spline is better?",
+          sv: "1. Er naturliga spline (df = 2) har nästan exakt samma Spatial CV RMSE som ett kvadratiskt eller kubiskt polynom (0,3474 mot 0,3470). Varför hävdar ni att splinen är bättre?",
+          es: "1. Su spline natural (df = 2) tiene casi el mismo RMSE de CV espacial que un polinomio cuadrático o cúbico (0.3474 vs 0.3470). ¿Por qué afirmar que el spline es mejor?"
+        },
+        a: {
+          en: "Two reasons: parsimony and tail stability. First, the natural spline achieves the lowest BIC (1489.8 vs 1490.7 for cubic and 1492.7 for quadratic) using only 11 parameters. Second, polynomials are global—when given higher flexibility (e.g., k = 10) or sparse data beyond 7.72 km, polynomials oscillate wildly (Outer Tail RMSE jumps to 0.8827). Natural splines enforce linear boundary constraints beyond the outer knots, keeping suburban predictions smooth and reliable (Tail RMSE = 0.3324).",
+          sv: "Två skäl: sparsamhet och svansstabilitet. För det första uppnår den naturliga splinen lägst BIC (1489,8 mot 1490,7 för kubiskt och 1492,7 för kvadratiskt) med endast 11 parametrar. För det andra är polynom globala – vid högre flexibilitet (t.ex. k = 10) eller gles data bortom 7,72 km oscillerar polynom vilt (svans-RMSE hoppar till 0,8827). Naturliga splines inför linjära randvillkor bortom de yttre knutpunkterna, vilket håller förortsprediktionerna jämna och tillförlitliga (svans-RMSE = 0,3324).",
+          es: "Dos razones: parsimonia y estabilidad en las colas. Primero, el spline natural logra el menor BIC (1489.8 vs 1490.7 del cúbico y 1492.7 del cuadrático) usando solo 11 parámetros. Segundo, los polinomios son globales: con mayor flexibilidad (k = 10) o datos escasos más allá de 7.72 km oscilan violentamente (RMSE en cola sube a 0.8827), mientras los splines naturales son lineales en los bordes (RMSE en cola = 0.3324)."
+        }
+      },
+      {
+        q: {
+          en: "2. Why did you invent a 'paired 1-SE rule' instead of using the standard one-standard-error rule from ISLR?",
+          sv: "2. Varför skapade ni en 'parad 1-SE-regel' istället för att använda standardregeln för ett standardfel från ISLR?",
+          es: "2. ¿Por qué usaron una 'regla 1-SE pareada' en lugar de la regla estándar de un error estándar de ISLR?"
+        },
+        a: {
+          en: "In spatial cross-validation, different geographic folds have vastly different baseline variances—predicting luxury listings in Westminster or Kensington is inherently noisier than predicting uniform outer boroughs for every model. The ordinary 1-SE rule mixes this between-neighborhood variance into the standard error, making it overly conservative so it defaults to k = 1 (a straight line). By computing fold-by-fold error differences d_j = RMSE(k, j) - RMSE(k_best, j) across identical spatial folds, we cancel out between-fold difficulty and cleanly select k = 2 (which also matches BIC).",
+          sv: "Vid spatial korsvalidering har olika geografiska folds vitt skild basvarians – att prediktera lyxbostäder i Westminster eller Kensington är i sig brusigare än enhetliga yttre stadsdelar för alla modeller. Den vanliga 1-SE-regeln blandar in denna mellankvartersvarians i standardfelet och blir överdrivet konservativ (väljer k = 1). Genom att beräkna fold-för-fold-skillnader d_j = RMSE(k, j) - RMSE(k_best, j) över identiska spatiala folds elimineras svårighetsgraden mellan folds och k = 2 väljs tydligt (vilket även matchar BIC).",
+          es: "En validación cruzada espacial, distintos folds geográficos tienen varianzas base muy distintas (predecir lujo en Westminster es más ruidoso que predecir suburbios uniformes). La regla 1-SE ordinaria mezcla esa varianza entre barrios en el error estándar y elige k = 1. Al calcular diferencias fold por fold d_j = RMSE(k, j) - RMSE(k_best, j), cancelamos la dificultad entre barrios y seleccionamos limpiamente k = 2."
+        }
+      },
+      {
+        q: {
+          en: "3. Look at Figure 3 (left): your spline curve bends slightly upward after 10 km (+2.40%/km at 12 km). Does living farther out in London suburbs actually make Airbnbs more expensive?",
+          sv: "3. Titta på Figur 3 (vänster): er splinekurva böjer sig svagt uppåt efter 10 km (+2,40 %/km vid 12 km). Gör ett läge längre ut i Londons förorter verkligen Airbnb-bostäder dyrare?",
+          es: "3. En la Figura 3 (izquierda), su curva sube ligeramente después de 10 km (+2.40%/km en 12 km). ¿Vivir más lejos en los suburbios realmente hace más caro el Airbnb?"
+        },
+        a: {
+          en: "No—and our spatial-block bootstrap proves why. Only 10% of listings lie beyond 7.72 km. When we resample entire 1.5 × 1.5 km spatial blocks to account for spatial correlation, the 95% confidence band widens to 1.47× the naive OLS band. A completely flat horizontal line fits comfortably inside that confidence band beyond 8 km, showing the slight upward tilt is sampling noise from sparse outer observations rather than a true price increase.",
+          sv: "Nej – och vår spatiala block-bootstrap bevisar varför. Endast 10 % av bostäderna ligger bortom 7,72 km. När vi återdrar hela 1,5 × 1,5 km spatiala block för att ta hänsyn till spatial korrelation vidgas det 95-procentiga konfidensbandet till 1,47× det naiva OLS-bandet. En helt horisontell linje ryms väl inom detta konfidensband bortom 8 km, vilket visar att den svaga uppgången är urvalsbrus från glesa observationer snarare än en verklig prisökning.",
+          es: "No, y nuestro bootstrap por bloques espaciales demuestra por qué. Solo el 10% de los alojamientos están más allá de 7.72 km. Al remuestrear bloques completos de 1.5 × 1.5 km, la banda de confianza al 95% se ensancha 1.47× respecto a MCO ingenuo. Una línea completamente horizontal cabe cómodamente dentro de esa banda más allá de 8 km."
+        }
+      },
+      {
+        q: {
+          en: "4. Why is distance to the city centre non-linear (df = 2) while distance to the nearest metro station is strictly linear (df = 1)?",
+          sv: "4. Varför är avståndet till stadskärnan icke-linjärt (df = 2) medan avståndet till närmaste tunnelbanestation är strikt linjärt (df = 1)?",
+          es: "4. ¿Por qué la distancia al centro es no lineal (df = 2) mientras que la distancia al metro es estrictamente lineal (df = 1)?"
+        },
+        a: {
+          en: "Economically, city-centre proximity captures access to a dense cluster of landmarks, theaters, and business hubs within walking distance—once you are 8+ km outside central London, moving 1 km farther doesn't meaningfully change tourist access. In contrast, the London Underground is a distributed network of 272 stations across the entire metro area; shaving 500 meters off the walk to the nearest Tube station provides the exact same marginal commuting convenience whether you are in Zone 1 or Zone 4.",
+          sv: "Ekonomiskt fångar närhet till stadskärnan tillgång till ett tätt kluster av sevärdheter, teatrar och affärscentrum inom gångavstånd – när man väl är 8+ km utanför centrala London förändrar ytterligare 1 km inte turisttillgängligheten nämnvärt. Londons tunnelbana är däremot ett utbrett nätverk med 272 stationer över hela storstadsområdet; att korta promenaden till närmaste station med 500 meter ger samma marginella pendlingsbekvämlighet oavsett om man befinner sig i Zon 1 eller Zon 4.",
+          es: "Económicamente, la cercanía al centro captura el acceso a pie a monumentos, teatros y centros financieros; una vez a más de 8 km del centro, alejarse 1 km más no cambia el acceso turístico. En cambio, el metro de Londres es una red distribuida de 272 estaciones: reducir 500 metros la caminata a la estación más cercana ofrece exactamente la misma comodidad marginal en Zona 1 que en Zona 4."
+        }
+      },
+      {
+        q: {
+          en: "5. Random CV RMSE (0.3541) and Spatial CV RMSE (0.3559) are very close, yet your Spatial-Block Bootstrap CIs are 1.47× wider than OLS CIs. Why the discrepancy?",
+          sv: "5. Slumpmässig CV RMSE (0,3541) och Spatial CV RMSE (0,3559) ligger mycket nära varandra, men era spatiala bootstrap-konfidensintervall är 1,47× bredare än OLS. Varför denna skillnad?",
+          es: "5. El RMSE de CV aleatoria (0.3541) y el de CV espacial (0.3559) son muy cercanos, pero sus IC bootstrap son 1.47× más anchos que MCO. ¿Por qué esa discrepancia?"
+        },
+        a: {
+          en: "Point prediction error (RMSE) is dominated by irreducible listing-level noise (interior renovation, exact view, decor, square footage not in the dataset), so spatial leakage only slightly lowers random CV RMSE. However, uncertainty around the estimated mean curve depends on the effective sample size: because neighboring apartments within a 1.5 km block share unobserved neighborhood amenities, 1,996 listings do not provide 1,996 independent pieces of spatial information, inflating parameter standard errors by 47%.",
+          sv: "Punktprediktionsfelet (RMSE) domineras av irreducibelt brus på bostadsnivå (renovering, utsikt, inredning, kvadratmeter som saknas i datasetet), så spatialt läckage sänker bara slumpmässig CV RMSE marginellt. Osäkerheten kring den skattade medelkurvan beror dock på den effektiva urvalsstorleken: eftersom grannlägenheter inom ett 1,5 km-block delar oobserverade kvartersfaktorer ger 1 996 bostäder inte 1 996 oberoende spatiala observationer, vilket ökar parametrarnas standardfel med 47 %.",
+          es: "El error de predicción puntual (RMSE) está dominado por el ruido irreducible a nivel de propiedad (remodelación, vista, metros cuadrados no observados), por lo que la fuga espacial apenas reduce el RMSE aleatorio. Sin embargo, la incertidumbre sobre la curva media depende del tamaño efectivo de muestra: departamentos vecinos comparten amenidades no observadas, inflando los errores estándar en 47%."
+        }
+      },
+      {
+        q: {
+          en: "6. Weekend prices show the exact same curve shape as weekdays, just shifted down by ~5.9%. Why would weekend Airbnb prices in London be lower?",
+          sv: "6. Helgpriser visar exakt samma kurvform som vardagar, bara nedskjutna med ~5,9 %. Varför skulle Airbnb-priser på helger i London vara lägre?",
+          es: "6. Los precios de fin de semana muestran exactamente la misma forma de curva que entre semana, desplazada -5.9% hacia abajo. ¿Por qué serían más bajos en fin de semana?"
+        },
+        a: {
+          en: "Because the dataset captures entire-home listings during a week in August 2019 (and compares mostly the same properties across both files), London's weekday market reflects strong corporate/business travel demand alongside leisure tourism, whereas weekend demand relies more heavily on leisure travelers who are more price-elastic. Note also that these are listed prices rather than realized booking prices.",
+          sv: "Eftersom datasetet fångar hela bostäder under en vecka i augusti 2019 (och jämför i stort sett samma fastigheter i båda filerna) speglar Londons vardagsmarknad en stark efterfrågan från affärsresenärer utöver turism, medan helgefterfrågan i högre grad består av privatresenärer som är mer priskänsliga. Observera också att detta är listpriser snarare än faktiska bokningspriser.",
+          es: "Porque el dataset captura alojamientos completos durante una semana de agosto de 2019 (comparando prácticamente las mismas propiedades), el mercado entre semana en Londres refleja una fuerte demanda de viajes corporativos junto al turismo, mientras que el fin de semana depende más de turistas recreativos más sensibles al precio."
+        }
+      }
+    ];
+
+    function renderQA() {
+      const container = document.getElementById('qa-container');
+      container.innerHTML = qaList.map((item, idx) => {
+        const qText = item.q[currentLang] || item.q.en;
+        const aText = item.a[currentLang] || item.a.en;
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <button onclick="toggleQA(${idx})" class="w-full text-left p-5 flex items-center justify-between gap-4 hover:bg-slate-50 transition">
+              <span class="font-bold text-sm md:text-base text-slate-900">${qText}</span>
+              <span id="qa-icon-${idx}" class="text-emerald-700 font-bold text-lg shrink-0">+</span>
+            </button>
+            <div id="qa-ans-${idx}" class="hidden px-5 pb-5 pt-2 text-sm text-slate-600 border-t border-slate-100 leading-relaxed bg-emerald-50/30">
+              ${aText}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleQA(idx) {
+      const ans = document.getElementById('qa-ans-' + idx);
+      const icon = document.getElementById('qa-icon-' + idx);
+      const isHidden = ans.classList.contains('hidden');
+      ans.classList.toggle('hidden');
+      icon.textContent = isHidden ? '−' : '+';
+    }
+
+    // Initialize components on load
+    renderCodeNav();
+    renderQA();
+  </script>
+</body>
+</html>
