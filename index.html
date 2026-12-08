@@ -52,6 +52,9 @@
         <button onclick="switchTab('report')" id="btn-report" class="tab-inactive px-4 py-2 rounded-lg text-sm font-semibold transition" data-en="Report Explained" data-es="Reporte Explicado" data-sv="Rapporten Förklarad">Report Explained</button>
         <button onclick="switchTab('simulator')" id="btn-simulator" class="tab-inactive px-4 py-2 rounded-lg text-sm font-semibold transition" data-en="Interactive Curves" data-es="Curvas Interactivas" data-sv="Interaktiva Kurvor">Interactive Curves</button>
         <button onclick="switchTab('code')" id="btn-code" class="tab-inactive px-4 py-2 rounded-lg text-sm font-semibold transition" data-en="Python Code" data-es="Código Python" data-sv="Python-kod">Python Code</button>
+        <button onclick="switchTab('simulator')" id="btn-simulator" class="tab-inactive px-4 py-2 rounded-lg text-sm font-semibold transition" data-en="Interactive Curves" data-es="Curvas Interactivas" data-sv="Interaktiva Kurvor">Interactive Curves</button>
+        <!-- AGREGAR ESTE BOTÓN -->
+        <button onclick="switchTab('map')" id="btn-map" class="tab-inactive px-4 py-2 rounded-lg text-sm font-semibold transition" data-en="Spatial Map" data-es="Mapa Espacial" data-sv="Spatial Karta">Spatial Map</button>
         <button onclick="switchTab('questions')" id="btn-questions" class="tab-inactive px-4 py-2 rounded-lg text-sm font-semibold transition" data-en="Examiner Q&A" data-es="Preguntas Defensa" data-sv="Examinatorns Frågor">Examiner Q&A</button>
       </div>
       <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-lg border border-slate-200">
@@ -446,6 +449,42 @@
       </div>
     </section>
 
+    <!-- ==================== TAB: SPATIAL MAP ==================== -->
+    <section id="tab-map" class="hidden fade-in space-y-6">
+      <div class="bg-white p-6 md:p-8 rounded-2xl border border-slate-200 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-2xl font-bold text-slate-900"
+                data-en="Interactive Spatial Distribution & 1.5 × 1.5 km Blocks"
+                data-es="Distribución Espacial Interactiva y Bloques de 1.5 × 1.5 km"
+                data-sv="Interaktiv spatial fördelning & 1,5 × 1,5 km-block">
+              Interactive Spatial Distribution &amp; 1.5 × 1.5 km Blocks
+            </h2>
+            <p class="text-sm text-slate-500 mt-1"
+               data-en="Toggle layers on the top right of the map to inspect median prices across the 135 spatial blocks or explore individual entire-home clusters."
+               data-es="Activa o desactiva las capas arriba a la derecha del mapa para inspeccionar precios medianos por bloque espacial o explorar alojamientos individuales."
+               data-sv="Växla lager uppe till höger på kartan för att granska medianpriser i de 135 spatiala blocken eller utforska enskilda bostadskluster.">
+              Toggle layers on the top right of the map to inspect median prices across the 135 spatial blocks or explore individual entire-home clusters.
+            </p>
+          </div>
+          <a href="figures/london_airbnb_interactive_map.html" target="_blank"
+             class="text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white px-3.5 py-2 rounded-lg transition"
+             data-en="Open Fullscreen ↗" data-es="Abrir en Pantalla Completa ↗" data-sv="Öppna i helskärm ↗">
+            Open Fullscreen ↗
+          </a>
+        </div>
+
+        <div class="w-full rounded-xl overflow-hidden border border-slate-200 shadow-inner bg-slate-50">
+          <iframe
+            src="figures/london_airbnb_interactive_map.html"
+            class="w-full h-[620px] border-0"
+            loading="lazy"
+            title="Interactive London Airbnb Spatial Map">
+          </iframe>
+        </div>
+      </div>
+    </section>
+
     <!-- ==================== TAB 4: CODE ANNOTATED (FULL PYTHON NOTEBOOK) ==================== -->
     <section id="tab-code" class="hidden fade-in">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -503,8 +542,9 @@
     let currentLang = 'en';
 
     // ==================== TAB SWITCHING ====================
+    
     function switchTab(tabId) {
-      const tabs = ['home', 'report', 'simulator', 'code', 'questions'];
+      const tabs = ['home', 'report', 'simulator', 'map', 'code', 'questions'];
       tabs.forEach(t => {
         document.getElementById('tab-' + t).classList.add('hidden');
         const btn = document.getElementById('btn-' + t);
